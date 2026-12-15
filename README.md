@@ -69,7 +69,12 @@
 - 踩过的坑：
   - `make install` 后未执行 `sudo ldconfig`，导致 `libddsc.so.0` 找不到；
   - 状态机启动时初始化所有启用状态，缺策略文件直接崩溃；
+
   - `bimap<>: invalid key`：用 `gdb` 打印调用栈，定位到 Mimic 状态的 `end_state` 默认值引用了已禁用的 Velocity 状态，在配置中设 `end_state: FixStand` 解决。
+<p align="center">
+  <img src="gifs/ros2_rviz_sync.gif" width="760"><br>
+  <em>sim2sim的完整流程</em>
+</p>
 
 ## 3. ROS 2 Humble 接入
 
