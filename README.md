@@ -98,10 +98,10 @@
 
 <table>
   <tr>
-    <td align="center"><img src="gifs/blink_it300_vs_it3500.gif" width="700"><br>BlinkMimic 第 300 轮 vs 第 3500 轮</td>
+    <td align="center"><img src="gifs/blink_it300_vs_it3500.gif" width="760"><br>BlinkMimic 第 300 轮 vs 第 3500 轮</td>
   </tr>
   <tr>
-    <td align="center"><img src="gifs/super1h_vs_blink11min.gif" width="700"><br>SuperMimic 训练 1 小时 vs BlinkMimic 训练 11 分钟</td>
+    <td align="center"><img src="gifs/super1h_vs_blink11min.gif" width="760"><br>SuperMimic 训练 1 小时 vs BlinkMimic 训练 11 分钟</td>
   </tr>
 </table>
 <!-- <p align="center">
