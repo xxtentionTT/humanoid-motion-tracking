@@ -1,6 +1,6 @@
 # Humanoid Motion Tracking on a Single GPU: BeyondMimic → Sim2Sim → ROS 2 → SuperMimic
 
-在一台 RTX 4090 (48 GB) + Ubuntu 22.04 的工作站上，用宇树 G1 人形机器人，从零走完"动作数据 → 策略训练 → C++ 部署 → ROS 2 可视化"的完整链路，并对比两类训练方法：**无模型 PPO（BeyondMimic）**与**基于可微世界模型的 SuperMimic/BlinkMimic**，最后用消融实验分析 BlinkMimic 每项改进的贡献。
+在一台 RTX 4090 (48 GB) + Ubuntu 22.04 的工作站上，用宇树 G1 人形机器人，从零走完"动作数据 → 策略训练 → C++ 部署 → ROS 2 可视化"的完整链路，并对比两类训练方法：**无模型 PPO（BeyondMimic）**与**基于可微世界模型的 SuperMimic/BlinkMimic**，最后用消融实验分析 BlinkMimic 每项改进的贡献。个人自用，比较粗糙，仅供参考。
 
 
 ![BlinkMimic vs SuperMimic baseline, 11 min each](videos/11min_super_vs_blink.gif)
