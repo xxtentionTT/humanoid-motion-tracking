@@ -1,10 +1,25 @@
 # Humanoid Motion Tracking on a Single GPU: BeyondMimic → Sim2Sim → ROS 2 → SuperMimic
 
-在一台 RTX 4090 (48 GB) + Ubuntu 22.04 的工作站上，用宇树 G1 人形机器人，从零走完"动作数据 → 策略训练 → C++ 部署 → ROS 2 可视化"的完整链路，并对比两类训练方法：**无模型 PPO（BeyondMimic）**与**基于可微世界模型的 SuperMimic/BlinkMimic**，最后用消融实验分析 BlinkMimic 每项改进的贡献。个人自用，比较粗糙，仅供参考。
+在一台 RTX 4090 (48 GB) + Ubuntu 22.04 的工作站上，用宇树 G1 人形机器人，从零走完"动作数据 → 策略训练 → C++ 部署 → ROS 2 可视化"的完整链路，并对比两类训练方法：**无模型 PPO（BeyondMimic）**与**基于可微世界模型的 SuperMimic/BlinkMimic**，最后用消融实验分析 BlinkMimic 每项改进的贡献。
 
+<p align="center">
+  <img src="gifs/hero_super_vs_blink.gif" width="800"><br>
+  <em>同样训练 11 分钟：左为 SuperMimic 基线，右为 BlinkMimic（实体 = 机器人，半透明蓝色 = 参考动作）</em>
+</p>
 
-![BlinkMimic vs SuperMimic baseline, 11 min each](videos/11min_super_vs_blink.gif)
-
+<table>
+  <tr>
+    <td align="center"><img src="gifs/move_fallAndGetUp.gif" width="250"><br>倒地后爬起</td>
+    <td align="center"><img src="gifs/move_jump.gif" width="250"><br>跳跃</td>
+    <td align="center"><img src="gifs/move_sprint.gif" width="250"><br>冲刺</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="gifs/move_fight.gif" width="250"><br>格斗与运动</td>
+    <td align="center"><img src="gifs/move_dance2.gif" width="250"><br>舞蹈</td>
+    <td align="center"><img src="gifs/move_dance1.gif" width="250"><br>舞蹈（BeyondMimic 用 PPO 练过的同一段）</td>
+  </tr>
+</table>
+<p align="center"><em>一个策略同时学会 40 段 LAFAN1 动作（BlinkMimic，RTX 4090 训练约 11 分钟）</em></p>
 
 ## 亮点
 
@@ -20,6 +35,14 @@
 - 任务：`Unitree-G1-Tracking-No-State-Estimation`（策略不观测基座全局位置和线速度，部署无需状态估计器）
 - 训练：4096 并行环境，30001 轮，**5 小时 48 分钟，29.5 亿步**（约 14.2 万步/秒）
 
+<table>
+  <tr>
+    <td align="center"><img src="gifs/ppo_reference.gif" width="250"><br>目标：参考动作（运动学回放，无物理）</td>
+    <td align="center"><img src="gifs/ppo_train_early.gif" width="250"><br>训练初期：站不稳</td>
+    <td align="center"><img src="gifs/ppo_train_late.gif" width="250"><br>训练后期：稳定跟随</td>
+  </tr>
+</table>
+
 | 指标 | 第 458 轮 | 第 30000 轮 |
 |---|---|---|
 | 平均回合长度（50 Hz） | 45 步（0.9 s） | 486 步（9.7 s） |
@@ -34,6 +57,13 @@
 手柄 → unitree_mujoco（扮演真机）⇄ DDS (unitree_sdk2 / CycloneDDS, lo) ⇄ g1_ctrl（C++ 状态机 + onnxruntime）
 ```
 
+<table>
+  <tr>
+    <td align="center"><img src="gifs/sim2sim_iter4000.gif" width="380"><br>训练 4000 轮的策略：能跳但不稳</td>
+    <td align="center"><img src="gifs/sim2sim_final.gif" width="380"><br>训练 30000 轮的策略：又准又稳</td>
+  </tr>
+</table>
+
 - 观测 154 维（参考关节角/速度 58、参考躯干朝向 6、角速度 3、关节位置 29、关节速度 29、上一步动作 29），输出 29 维；核对了 ONNX 元数据与 `deploy.yaml` 中的 kp/kd、默认姿态、动作缩放和观测顺序。
 - 状态机：Passive → FixStand（LT+↑）→ Mimic（RB+A），跳完自动回到 FixStand；倾斜过大自动进入阻尼保护。
 - 踩过的坑：
@@ -46,6 +76,11 @@
 - `ros2 topic list` 直接看到 `/lowstate`（`unitree_hg/msg/LowState`，约 900 Hz）、`/sportmodestate` 等宇树 DDS 话题。
 - [`g1_ros/g1_state_bridge.py`](g1_ros/g1_state_bridge.py)：BEST_EFFORT 订阅、回调只存最新消息、50 Hz 定时器发布 `/joint_states` 与 TF（四元数 `[w,x,y,z]` → ROS `x,y,z,w`）；仿真中用 `/sportmodestate` 的位置真值，真机需另配状态估计器。
 - [`g1_ros/g1_view.launch.py`](g1_ros/g1_view.launch.py)：一条命令启动 robot_state_publisher + 桥接节点 + RViz。
+
+<p align="center">
+  <img src="gifs/ros2_rviz_sync.gif" width="760"><br>
+  <em>左：unitree_mujoco 仿真；右：RViz 通过 ROS 2 实时同步显示</em>
+</p>
 
 ## 4. SuperMimic vs BlinkMimic（40 段 LAFAN1 动作，一个策略）
 
@@ -60,6 +95,13 @@
 | 达标（平滑后跟踪奖励 ≥ 0.80 且失败率 ≤ 1%） | 第 7300 轮，48.1 min | 第 2000 轮，8.4 min（含约 4 min 首次编译） |
 
 提速约 3.2 倍来自工程优化（CUDA graph、算子融合、torch.compile），约 3.7 倍来自达标所需轮数的减少。
+
+<table>
+  <tr>
+    <td align="center"><img src="gifs/blink_it300_vs_it3500.gif" width="380"><br>BlinkMimic 第 300 轮 vs 第 3500 轮</td>
+    <td align="center"><img src="gifs/super1h_vs_blink11min.gif" width="380"><br>SuperMimic 训练 1 小时 vs BlinkMimic 训练 11 分钟</td>
+  </tr>
+</table>
 
 ## 5. 消融实验
 
